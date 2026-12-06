@@ -243,7 +243,9 @@ private fun buildSurveillanceFeatureCollection(
 private fun attachSurveillanceLayers(
     style: Style,
     points: List<SurveillancePoint>,
-    selectedPointId: String?
+    selectedPointId: String?,
+    showHalos: Boolean = true,
+    redPinOnly: Boolean = false
 ) {
     style.addImage(IMG_PIN_RED, createPinBitmap(isHighRisk = true, isSelected = false))
     style.addImage(IMG_PIN_RED_SELECTED, createPinBitmap(isHighRisk = true, isSelected = true))
@@ -256,7 +258,8 @@ private fun attachSurveillanceLayers(
     )
     style.addSource(geoJsonSource)
 
-    // Halo merah (Risiko Tinggi)
+    if (showHalos) {
+        // Halo merah (Risiko Tinggi)
     style.addLayer(
         CircleLayer(LAYER_HALO_OUTER_HIGH, SOURCE_SURVEILLANCE)
             .withFilter(Expression.eq(Expression.get("risk"), Expression.literal(RiskLevel.TINGGI.name)))
@@ -311,8 +314,31 @@ private fun attachSurveillanceLayers(
                 PropertyFactory.circlePitchAlignment(Property.CIRCLE_PITCH_ALIGNMENT_MAP)
             )
     )
+    }
 
-    // Pin hijau & merah (literal iconImage supaya selalu tampil di Vector & Satelit)
+    if (redPinOnly) {
+        style.addLayer(
+            SymbolLayer(LAYER_PIN_HIGH, SOURCE_SURVEILLANCE)
+                .withFilter(Expression.eq(Expression.get("selected"), Expression.literal(false)))
+                .withProperties(
+                    PropertyFactory.iconImage(IMG_PIN_RED),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM)
+                )
+        )
+        style.addLayer(
+            SymbolLayer(LAYER_PIN_HIGH_SELECTED, SOURCE_SURVEILLANCE)
+                .withFilter(Expression.eq(Expression.get("selected"), Expression.literal(true)))
+                .withProperties(
+                    PropertyFactory.iconImage(IMG_PIN_RED_SELECTED),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
+                    PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM)
+                )
+        )
+    } else {
+        // Pin hijau & merah (literal iconImage supaya selalu tampil di Vector & Satelit)
     style.addLayer(
         SymbolLayer(LAYER_PIN_LOW, SOURCE_SURVEILLANCE)
             .withFilter(
@@ -373,6 +399,7 @@ private fun attachSurveillanceLayers(
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM)
             )
     )
+    }
 }
 
 private fun formatDms(lat: Double, lon: Double): String {
@@ -542,6 +569,8 @@ fun InteractiveSurveillanceMap(
     showRecommendationOverlay: Boolean = true,
     showCoordinateBadge: Boolean = false,
     showLegend: Boolean = true,
+    showHalos: Boolean = true,
+    redPinOnly: Boolean = false,
     initialCenter: LatLng = LatLng(-5.7, 107.6),
     initialZoom: Double = 5.4,
     focusZoom: Double = 8.4,
@@ -573,7 +602,9 @@ fun InteractiveSurveillanceMap(
             attachSurveillanceLayers(
                 style = style,
                 points = latestPoints,
-                selectedPointId = latestSelectedPoint?.id
+                selectedPointId = latestSelectedPoint?.id,
+                showHalos = showHalos,
+                redPinOnly = redPinOnly
             )
         }
     }

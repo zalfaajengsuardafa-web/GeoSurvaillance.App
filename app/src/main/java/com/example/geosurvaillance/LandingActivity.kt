@@ -172,6 +172,8 @@ fun LandingScreenContent(
                         showRecommendationOverlay = false,
                         showCoordinateBadge = false,
                         showLegend = false,
+                        showHalos = false,
+                        redPinOnly = true,
                         initialCenter = LatLng(-2.2, 117.5),
                         initialZoom = 3.35,
                         focusZoom = 7.5,
